@@ -9,9 +9,14 @@ const listingSchema = new Schema({
     },
     description: String,
     image: {
-        default:"https://images.unsplash.com/photo-1699642395599-28a03798f695?q=80&w=387&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D",
-        type: String,
-        set: (v) => v === "" ? "https://images.unsplash.com/photo-1699642395599-28a03798f695?q=80&w=387&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D" : v
+        filename: {
+            type: String,
+            default: "listingimage"
+        },
+        url: {
+            type: String,
+            default: "https://images.unsplash.com/photo-1699642395599-28a03798f695"
+        }
     },
     price: Number,
     location: String,
