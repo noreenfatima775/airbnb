@@ -4,23 +4,39 @@ const app = express();
 const mongoose = require("mongoose");
 const Listing = require("./models/listing.js");
 
+// MongoDB Connection URL
 const MONGO_URL = "mongodb://127.0.0.1:27017/wanderlust";
 
-async function main() {
-    await mongoose.connect(MONGO_URL);
-    console.log("Connected to DB");
-}
+// EJS Setup
+app.set("view engine", "ejs");
 
+// Root Route
 app.get("/", (req, res) => {
     res.send("Hi! I am root");
 });
 
+// Index Route - Show All Listings
+app.get("/listings", async (req, res) => {
+    try {
+        const allListings = await Listing.find({});
+        res.render("listings/index.ejs", { allListings });
+    } catch (err) {
+        console.log(err);
+        res.status(500).send("Something went wrong while fetching listings");
+    }
+});
+
+// Test Listing Route (For Testing Only)
+/*
 app.get("/testListing", async (req, res) => {
     try {
         let sampleListing = new Listing({
             title: "My New Villa",
             description: "A beautiful villa near the beach",
-            image: "https://images.unsplash.com/photo-",
+            image: {
+                filename: "villa",
+                url: "https://images.unsplash.com/photo-"
+            },
             price: 1200,
             location: "Lahore",
             country: "Pakistan"
@@ -35,10 +51,17 @@ app.get("/testListing", async (req, res) => {
         res.status(500).send("Error saving listing");
     }
 });
+*/
 
+// Database Connection
+async function main() {
+    await mongoose.connect(MONGO_URL);
+    console.log("Connected to DB");
+}
+
+// Start Server
 main()
     .then(() => {
-        console.log("Connected to DB");
         app.listen(3000, () => {
             console.log("Server running on port 3000");
         });
