@@ -26,6 +26,25 @@ app.get("/listings", async (req, res) => {
     }
 });
 
+app.get("/listings/:id", async (req, res) => {
+    try {
+        let { id } = req.params;
+
+        const listing = await Listing.findById(id);
+
+        if (!listing) {
+            return res.status(404).send("Listing not found");
+        }
+
+        res.render("listings/show.ejs", { listing });
+
+    } catch (err) {
+        console.log(err);
+        res.status(500).send("Something went wrong");
+    }
+});
+
+
 // Test Listing Route (For Testing Only)
 /*
 app.get("/testListing", async (req, res) => {
