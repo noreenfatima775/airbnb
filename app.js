@@ -3,32 +3,62 @@ const express = require("express");
 const app = express();
 const mongoose = require("mongoose");
 const Listing = require("./models/listing.js");
+const methodOverride = require("method-override");
 
-// MongoDB Connection URL
 const MONGO_URL = "mongodb://127.0.0.1:27017/wanderlust";
 
 // EJS Setup
 app.set("view engine", "ejs");
+
+// Middleware
+app.use(express.urlencoded({ extended: true }));
+app.use(methodOverride("_method"));
+
+// Database Connection
+async function main() {
+    await mongoose.connect(MONGO_URL);
+    console.log("Connected to DB");
+}
 
 // Root Route
 app.get("/", (req, res) => {
     res.send("Hi! I am root");
 });
 
-// Index Route - Show All Listings
+// INDEX ROUTE - Show All Listings
 app.get("/listings", async (req, res) => {
     try {
         const allListings = await Listing.find({});
         res.render("listings/index.ejs", { allListings });
     } catch (err) {
         console.log(err);
-        res.status(500).send("Something went wrong while fetching listings");
+        res.status(500).send("Error fetching listings");
     }
 });
 
+// NEW ROUTE - Show New Listing Form
+app.get("/listings/new", (req, res) => {
+    res.render("listings/new.ejs");
+});
+
+// CREATE ROUTE - Create New Listing
+app.post("/listings", async (req, res) => {
+    try {
+        const newListing = new Listing(req.body.listing);
+        await newListing.save();
+
+        res.redirect("/listings");
+
+    } catch (err) {
+        console.log(err);
+        res.status(500).send("Error creating listing");
+    }
+});
+
+// SHOW ROUTE - Show One Specific Listing
 app.get("/listings/:id", async (req, res) => {
     try {
-        let { id } = req.params;
+        const { id } = req.params;
 
         const listing = await Listing.findById(id);
 
@@ -40,43 +70,66 @@ app.get("/listings/:id", async (req, res) => {
 
     } catch (err) {
         console.log(err);
-        res.status(500).send("Something went wrong");
+        res.status(500).send("Error fetching listing");
     }
 });
 
-
-// Test Listing Route (For Testing Only)
-/*
-app.get("/testListing", async (req, res) => {
+// EDIT ROUTE - Show Edit Form
+app.get("/listings/:id/edit", async (req, res) => {
     try {
-        let sampleListing = new Listing({
-            title: "My New Villa",
-            description: "A beautiful villa near the beach",
-            image: {
-                filename: "villa",
-                url: "https://images.unsplash.com/photo-"
-            },
-            price: 1200,
-            location: "Lahore",
-            country: "Pakistan"
-        });
+        const { id } = req.params;
 
-        await sampleListing.save();
+        const listing = await Listing.findById(id);
 
-        console.log("Sample was saved");
-        res.send("Successfully tested");
+        if (!listing) {
+            return res.status(404).send("Listing not found");
+        }
+
+        res.render("listings/edit.ejs", { listing });
+
     } catch (err) {
         console.log(err);
-        res.status(500).send("Error saving listing");
+        res.status(500).send("Error opening edit page");
     }
 });
-*/
 
-// Database Connection
-async function main() {
-    await mongoose.connect(MONGO_URL);
-    console.log("Connected to DB");
-}
+// UPDATE ROUTE - Update Existing Listing
+app.put("/listings/:id", async (req, res) => {
+    try {
+        const { id } = req.params;
+
+        await Listing.findByIdAndUpdate(
+            id,
+            { ...req.body.listing },
+            { runValidators: true }
+        );
+
+        res.redirect(`/listings/${id}`);
+
+    } catch (err) {
+        console.log(err);
+        res.status(500).send("Error updating listing");
+    }
+});
+
+// DELETE ROUTE - Delete Listing
+app.delete("/listings/:id", async (req, res) => {
+    try {
+        const { id } = req.params;
+
+        const deletedListing = await Listing.findByIdAndDelete(id);
+
+        if (!deletedListing) {
+            return res.status(404).send("Listing not found");
+        }
+
+        res.redirect("/listings");
+
+    } catch (err) {
+        console.log(err);
+        res.status(500).send("Error deleting listing");
+    }
+});
 
 // Start Server
 main()
